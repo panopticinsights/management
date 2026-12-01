@@ -12,14 +12,17 @@
   } catch (e) { document.documentElement.dataset.theme = 'dark'; }
 })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spartan:wght@400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
   color-scheme:dark;
   --bg:#0a0d12;--panel:#10151e;--panel2:#151c27;--line:#222e3d;
-  --fg:#e8eef7;--mut:#8b9ab0;--acc:#f0a35e;--hot:#ff6b57;--warm:#f7b955;
-  --cool:#6aa9ff;--calm:#7f8ea3;--ok:#4ade80;--bad:#ff7b7b;
-  --brand1:#f0a35e;--brand2:#e08c45;--brand2d:#c05c3d;--on-brand:#1b0f05;
+  --fg:#e8eef7;--mut:#8b9ab0;--acc:#2DB4E9;--hot:#2191D0;--warm:#034C95;
+  --cool:#2DB4E9;--calm:#7f8ea3;--ok:#4ade80;--bad:#ff7b7b;
+  --brand1:#2DB4E9;--brand2:#2191D0;--brand2d:#034C95;--on-brand:#ffffff;
   --glow1:#172234;--glow2:#1a1510;
   --setup-bg:rgba(16,21,30,.92);
   --card1:rgba(19,26,37,.92);--card2:rgba(14,19,27,.92);
@@ -61,7 +64,7 @@ html[data-theme="light"]{
 html,body{margin:0;min-height:100%;background:
   radial-gradient(1100px 500px at 80% -10%,var(--glow1) 0%,transparent 60%),
   radial-gradient(800px 400px at -10% 0%,var(--glow2) 0%,transparent 55%),var(--bg);
-  color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  color:var(--fg);font:14px/1.5 "Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 body{min-height:100vh}
 .hidden{display:none!important}
 button{font:inherit}
@@ -74,7 +77,7 @@ header.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);
 .brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,var(--brand1),var(--brand2d));
   box-shadow:0 0 0 1px #f0a35e55,0 10px 30px #f0a35e33;display:grid;place-items:center;
   font-weight:900;color:var(--on-brand);font-size:15px}
-.brand h1{font-size:16px;letter-spacing:.14em;margin:0;font-weight:800}
+.brand h1{font-size:16px;letter-spacing:.14em;margin:0;font-weight:800;font-family:"Spartan",sans-serif}
 .brand small{display:block;color:var(--mut);letter-spacing:.08em;font-size:10px;text-transform:uppercase}
 .stats{display:flex;gap:7px;flex-wrap:wrap}
 .stat{background:var(--soft);border:1px solid var(--soft-line);border-radius:9px;padding:5px 9px;
