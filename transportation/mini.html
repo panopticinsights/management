@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Карточки — Логістика України</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f6fa;--card:#ffffff;--line:#e2e8f0;--fg:#182430;--mut:#66788c;
+  --acc:#e08c45;--hot:#ff5f56;--ok:#2fa96b;--cool:#2f6fd0;--soft:#eef2f7;
+}
+html[data-scheme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1218;--card:#171d26;--line:#25303d;--fg:#e8eef7;--mut:#8b9ab0;
+  --acc:#f0a35e;--hot:#ff6b57;--ok:#4ade80;--cool:#6aa9ff;--soft:#121a25;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body{padding-bottom:24px}
+.wrap{max-width:720px;margin:0 auto;padding:0 12px}
+header{position:sticky;top:0;z-index:10;background:var(--bg);
+  padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0 0 8px;letter-spacing:.02em}
+h1 small{color:var(--mut);font-weight:500;font-size:11px;margin-left:6px;letter-spacing:.06em}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters select,.filters input{flex:none;background:var(--card);color:var(--fg);
+  border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12.5px;outline:none;
+  max-width:150px}
+.filters input{min-width:120px}
+.sub{margin:9px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.sub b{font-size:12.5px}
+.sub span{color:var(--mut);font-size:11.5px}
+.link{color:var(--cool);text-decoration:none}
+.count{color:var(--mut);font-size:11.5px;margin:12px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 13px;margin-bottom:9px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--acc))}
+.c-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.date{font-size:12px;font-weight:800;color:var(--acc);background:rgba(224,140,69,.14);
+  border-radius:7px;padding:3px 8px;white-space:nowrap}
+.pub{font-size:10.5px;color:var(--mut);margin-top:3px;white-space:nowrap}
+.src{font-size:11px;color:var(--cool);text-align:right;max-width:52%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.route{margin:9px 0 0;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.pt b{display:block;font-size:13px;line-height:1.3}
+.pt span{display:block;font-size:10px;color:var(--mut);margin-top:1px}
+.pt.to{text-align:right}
+.arrow{color:var(--acc);font-weight:800}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.tag{font-size:10.5px;border:1px solid var(--line);background:var(--soft);
+  color:var(--mut);border-radius:99px;padding:2px 8px}
+.tag.pick{color:var(--acc);border-color:rgba(224,140,69,.45)}
+.pay{margin-top:9px;padding:8px 10px;background:var(--soft);border-radius:10px;
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pay b{font-size:15px}
+.pay span{font-size:11px;color:var(--mut)}
+.cats{margin-top:8px;font-size:11px;color:var(--mut);line-height:1.4}
+.foot{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--mut);flex-wrap:wrap}
+.empty{padding:44px 16px;text-align:center;color:var(--mut);font-size:13px}
+.empty b{display:block;color:var(--fg);font-size:15px;margin-bottom:5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Грузовые предложения<small>Логістика України</small></h1>
+    <a href="https://portofranco.online" style="color:var(--acc);font-size:13px;text-decoration:none;margin-left:8px">Главная ↗</a>
+    <div class="filters">
+      <input id="search" placeholder="Поиск: город, груз…">
+      <select id="from" title="Откуда"></select>
+      <select id="to" title="Куда"></select>
+      <select id="body" title="Тип кузова"></select>
+      <select id="sort">
+        <option value="date_desc">Новые посты</option>
+        <option value="date_asc">Отгрузка раньше</option>
+        <option value="cost_asc">Дешевле</option>
+        <option value="cost_desc">Дороже</option>
+      </select>
+    </div>
+    <div class="sub">
+      <b>Мой город:</b>
+      <select id="mycity" title="Город для подписки"></select>
+      <span id="substate"></span>
+    </div>  </div>
+</header>
+
+<div class="wrap">
+  <div class="count" id="count"></div>
+  <div id="cards"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+let STATE = null;
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+  const p = tg.themeParams || {};
+  const root = document.documentElement;
+  root.dataset.scheme = tg.colorScheme || 'light';
+  const map = {
+    '--bg': p.bg_color, '--card': p.secondary_bg_color, '--fg': p.text_color,
+    '--mut': p.hint_color, '--line': p.section_separator_color || p.text_color,
+    '--soft': p.secondary_bg_color, '--acc': p.button_color || p.accent_color,
+    '--cool': p.link_color || p.accent_color
+  };
+  for (const [k, v] of Object.entries(map)) {
+    if (v) root.style.setProperty(k, v);
+  }
+  if (p.button_color && p.button_text_color) {
+    root.style.setProperty('--on-accent', p.button_text_color);
+  }
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function normText(s) {
+  return String(s ?? '').toLowerCase().replace(/ё/g, 'е').split('')
+    .map(ch => (ch.toLowerCase() !== ch.toUpperCase() || /[0-9_]/.test(ch)) ? ch : ' ').join('')
+    .replace(/\s+/g, ' ').trim();
+}
+function hasWord(text, word) {
+  if (!text || !word) return false;
+  let pos = text.indexOf(word);
+  while (pos !== -1) {
+    const before = pos === 0 ? ' ' : text[pos - 1];
+    const after = pos + word.length >= text.length ? ' ' : text[pos + word.length];
+    const wordChar = ch => (ch.toLowerCase() !== ch.toUpperCase()) || /[0-9_]/.test(ch);
+    if (!wordChar(before) && !wordChar(after)) return true;
+    pos = text.indexOf(word, pos + 1);
+  }
+  return false;
+}
+function parseUtc(s) {
+  const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})[ T]?(\d{2})?:?(\d{2})?/);
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+}
+function parseStamp(s) {
+  const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})[ T]?(\d{2})?:?(\d{2})?/);
+  if (!m) return null;
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)));
+}
+function fmtDate(s) { const d = parseUtc(s); return d ? d.toLocaleDateString('ru-UA', {day:'2-digit',month:'2-digit',year:'numeric'}) : (s || ''); }
+function fmtStamp(s) {
+  const d = parseStamp(s);
+  if (!d) return '';
+  return d.toLocaleDateString('ru-UA', {day:'2-digit',month:'2-digit'}) + ', ' +
+         d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+function money(v, cur) {
+  if (v == null) return '';
+  return Number(v).toLocaleString('ru-UA', {maximumFractionDigits: 2}) + (cur === 'EUR' ? ' €' : ' ₴');
+}
+function totalOf(o) {
+  if (o.pay_total) return o.pay_total;
+  if (o.pay_per_ton && o.weight_t) return o.pay_per_ton * o.weight_t;
+  return null;
+}
+function costOf(o) {
+  if (o.pay_per_ton) return o.pay_per_ton;
+  if (o.pay_total && o.weight_t && o.weight_t < 100) return o.pay_total / o.weight_t;
+  return o.pay_total || 0;
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, Object.assign({cache:'no-store'}, opts || {}));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+function cityById(id) { return ((STATE || {}).areas || []).find(c => c.id === id) || null; }
+function areaMatches(o, area, which) {
+  if (!area) return true;
+  const key = which === 'dest' ? 'dest_area' : 'origin_area';
+  if (o[key]) return o[key] === area.id;
+  const text = normText([o.origin, o.origin_region, o.destination, o.destination_region].join(' '));
+  return (area.aliases || []).some(a => hasWord(text, normText(a)));
+}
+function bodyMatches(o, body) {
+  if (!body) return true;
+  const value = o.body || '';
+  if (body === 'other') return !value;
+  return value === body;
+}
+
+function list() {
+  const q = $('search').value.trim().toLowerCase();
+  const from = cityById($('from').value);
+  const to = cityById($('to').value);
+  const body = $('body').value;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let items = (STATE.offers || []).filter(o => {
+    if (!areaMatches(o, from, 'origin') || !areaMatches(o, to, 'dest')) return false;
+    if (!bodyMatches(o, body)) return false;
+    const d = parseUtc(o.date_from);
+    if (d && d < today) return false;
+    if (q) {
+      const hay = [o.origin, o.destination, o.cargo, o.transport, o.chat_title,
+                   (o.extra || []).join(' ')].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const cmp = {
+    date_desc: (a,b) => String(b.ts||'').localeCompare(String(a.ts||'')),
+    date_asc: (a,b) => String(a.date_from||a.ts).localeCompare(String(b.date_from||b.ts)),
+    cost_asc: (a,b) => costOf(a) - costOf(b),
+    cost_desc: (a,b) => costOf(b) - costOf(a)
+  }[$('sort').value];
+  return items.sort(cmp);
+}
+
+const PALETTE = ['#f0a35e','#6aa9ff','#4ade80','#ff6b57','#c084fc','#22d3ee','#facc15',
+                 '#f472b6','#38bdf8','#a3e635','#fb923c','#818cf8'];
+
+function cardHtml(o, i) {
+  const color = PALETTE[i % PALETTE.length];
+  const perTon = o.pay_per_ton ? money(o.pay_per_ton, 'UAH') + '/т' : '';
+  const total = totalOf(o);
+  const payMain = perTon || (total ? money(total, o.pay_currency) : (o.pay_per_km ? money(o.pay_per_km,'UAH') + '/км' : ''));
+  const paySub = perTon && total ? '≈ ' + money(total, o.pay_currency) : (o.pay_per_km ? money(o.pay_per_km,'UAH') + '/км' : '');
+  const tags = [];
+  if (o.transport) tags.push(`<span class="tag pick">${esc(o.transport)}</span>`);
+  if (o.cargo) tags.push(`<span class="tag">${esc(o.cargo)}</span>`);
+  if (o.weight_t) tags.push(`<span class="tag">${o.weight_t} т</span>`);
+  if (o.volume_m3) tags.push(`<span class="tag">${o.volume_m3} м³</span>`);
+  const contacts = (o.contacts || []).filter(c => /^\+?\d+$/.test(c)).map(c => `<a class="link" href="tel:${esc(c)}">${esc(c)}</a>`).join(' · ');
+  const post = o.post_url
+    ? `<a class="link" href="${esc(o.post_url)}" target="_blank" rel="noopener">пост №${esc(o.mid || '')} ↗</a>` : '';
+  const src = o.chat_title || o.chat || '';
+  const srcHtml = o.post_url
+    ? `<a class="src link" href="${esc(o.post_url)}" target="_blank" rel="noopener">${esc(src)}</a>`
+    : `<span class="src">${esc(src)}</span>`;
+  return `<article class="card" style="--c:${color}">
+    <div class="c-head">
+      <div>
+        <span class="date">${esc(o.date_from ? fmtDate(o.date_from) : '—')}</span>
+        <div class="pub">публ. ${esc(fmtStamp(o.ts))}</div>
+      </div>
+      ${srcHtml}
+    </div>
+    <div class="route">
+      <div class="pt"><b>${esc(o.origin || '')}</b><span>${esc(o.origin_region || 'отправка')}</span></div>
+      <div class="arrow">→</div>
+      <div class="pt to"><b>${esc(o.destination || '')}</b><span>${esc(o.destination_region || 'прибытие')}</span></div>
+    </div>
+    ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}
+    ${payMain ? `<div class="pay"><b>${esc(payMain)}</b>${paySub ? `<span>${esc(paySub)}</span>` : ''}</div>` : ''}
+    ${(o.extra || []).length ? `<div class="cats">${o.extra.slice(0,3).map(e => esc(e)).join(' · ')}</div>` : ''}
+    <div class="foot"><span>${contacts ? '📞 ' + contacts : ''}</span><span>${post}</span></div>
+  </article>`;
+}
+
+function render() {
+  const items = list();
+  $('count').textContent = `Предложений: ${items.length}`;
+  $('cards').innerHTML = items.length
+    ? items.map(cardHtml).join('')
+    : `<div class="empty"><b>Пока пусто</b>Новых предложений по этим условиям нет.</div>`;
+}
+
+function renderSelects() {
+  const areas = STATE.areas || [];
+  for (const [id, label] of [['from', 'Откуда: все'], ['to', 'Куда: все'], ['mycity', 'Мой город']]) {
+    const sel = $(id);
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${label}</option>` +
+      areas.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    sel.value = cur;
+  }
+  const bodies = STATE.bodies || [];
+  const bsel = $('body');
+  const bcur = bsel.value;
+  bsel.innerHTML = '<option value="">Кузов: все</option>' +
+    bodies.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('') +
+    '<option value="other">Другой / не указан</option>';
+  bsel.value = bcur;
+}
+
+function renderSub() {
+  const sub = STATE.subscription;
+  const sel = $('mycity');
+  if (sub) {
+    sel.value = sub.city || '';
+    $('substate').innerHTML = `груз из <b>${esc(sub.city_title || '')}</b>`;
+  } else {
+    $('substate').textContent = 'не подписан — выберите город';
+  }
+}
+
+async function subscribe() {
+  const city = $('mycity').value;
+  if (!city) { alert('Выберите город'); return; }
+  try {
+    const res = await api('api/mini/subscribe', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({city})
+    });
+    STATE.subscription = {city, city_title: ($('mycity').selectedOptions[0] || {}).textContent};
+    renderSub();
+    if (tg) tg.HapticFeedback.notificationOccurred('success');
+    tg && tg.showAlert ? tg.showAlert('Подписка оформлена') : alert('Подписка оформлена');
+  } catch (e) {
+    if (tg && tg.showAlert) tg.showAlert(e.message); else alert(e.message);
+  }
+}
+
+async function load() {
+  try {
+    STATE = await api('api/mini/state');
+    renderSelects();
+    renderSub();
+    render();
+  } catch (e) {
+    $('cards').innerHTML = `<div class="empty"><b>Нет связи</b>${esc(e.message)}</div>`;
+  }
+}
+
+$('search').addEventListener('input', render);
+$('sort').addEventListener('change', render);
+$('from').addEventListener('change', render);
+$('to').addEventListener('change', render);
+$('body').addEventListener('change', render);
+$('mycity').addEventListener('change', subscribe);
+
+if (tg && tg.MainButton) {
+  tg.MainButton.setText('Подписаться на мой город');
+  tg.MainButton.onClick(subscribe);
+  tg.MainButton.show();
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

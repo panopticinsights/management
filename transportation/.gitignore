@@ -1,0 +1,8 @@
+data/
+session_name.session
+__pycache__/
+*.pyc
+.bot.env
+.osm.env
+android/build/
+android/debug.keystore

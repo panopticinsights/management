@@ -8,3 +8,18 @@ services:
       - path: /*
         name: Cache-Control
         value: public, max-age=3600
+  - type: web
+    name: transportation
+    runtime: python
+    rootDir: transportation
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py --no-browser
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: TG_BOT_TOKEN
+        sync: false
+      - key: TG_WEBAPP_URL
+        value: https://portofranco.online/transportation/mini
