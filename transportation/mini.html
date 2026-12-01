@@ -301,9 +301,11 @@ async function subscribe() {
   const city = $('mycity').value;
   if (!city) { alert('Выберите город'); return; }
   try {
-    const res = await api('https://transportation-yssl.onrender.com/api/mini/subscribe', {
+    const headers = {'Content-Type': 'application/json'};
+  if (tg && tg.initData) headers['Authorization'] = 'tma ' + tg.initData;
+  const res = await api('https://transportation-yssl.onrender.com/api/mini/subscribe', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers,
       body: JSON.stringify({city})
     });
     STATE.subscription = {city, city_title: ($('mycity').selectedOptions[0] || {}).textContent};
@@ -317,7 +319,9 @@ async function subscribe() {
 
 async function load() {
   try {
-    STATE = await api('https://transportation-yssl.onrender.com/api/mini/state');
+    const headers = {};
+    if (tg && tg.initData) headers['Authorization'] = 'tma ' + tg.initData;
+    STATE = await api('https://transportation-yssl.onrender.com/api/mini/state', {headers});
     renderSelects();
     renderSub();
     render();
