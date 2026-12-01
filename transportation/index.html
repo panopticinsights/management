@@ -490,6 +490,11 @@ function renderCityFilters() {
   });
 }
 
+function pointInUkraine(p) {
+  if (!p) return false;
+  const n = (p.name || '').toLowerCase();
+  return /україн|украин|ukrain/.test(n);
+}
 function filtered() {
   const q = $('search').value.trim().toLowerCase();
   const chat = $('chatFilter').value;
@@ -499,6 +504,8 @@ function filtered() {
   const body = $('bodyFilter').value;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   let list = (STATE.offers || []).filter(o => {
+    // только маршруты внутри Украины
+    if (!pointInUkraine(o.origin_point) || !pointInUkraine(o.dest_point)) return false;
     if (chat && o.chat !== chat) return false;
     if (!areaMatches(o, from, 'origin')) return false;
     if (!areaMatches(o, to, 'dest')) return false;
@@ -633,7 +640,7 @@ function drawMap() {
   const to = cityById($('mapDest').value);
   const body = $('mapBody').value;
   const picked = (STATE.offers || []).filter(o => {
-    if (!o.origin_point || !o.dest_point) return false;
+    if (!pointInUkraine(o.origin_point) || !pointInUkraine(o.dest_point)) return false;
     if (!areaMatches(o, from, 'origin')) return false;
     if (!areaMatches(o, to, 'dest')) return false;
     if (!bodyMatches(o, body)) return false;
