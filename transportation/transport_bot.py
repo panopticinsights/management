@@ -451,11 +451,12 @@ def check_init_data(init_data):
     """Проверить подпись Telegram Web App. Возвращает user или None."""
     if not init_data or not config.BOT_TOKEN:
         return None
-    check_string = "&".join(p for p in init_data.split("&")
-                            if p and not p.startswith("hash="))
+    params = dict(parse_qsl(init_data))
+    received = params.get("hash", "")
+    check_string = "\n".join(f"{k}={v}" for k, v in sorted(params.items())
+                            if k != "hash")
     secret = hmac.new(b"WebAppData", config.BOT_TOKEN.encode(), hashlib.sha256).digest()
     expected = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
-    received = dict(parse_qsl(init_data)).get("hash", "")
     if not received or not hmac.compare_digest(expected, received):
         return None
     try:
