@@ -301,7 +301,7 @@ async function subscribe() {
   const city = $('mycity').value;
   if (!city) { alert('Выберите город'); return; }
   try {
-    const res = await api('api/mini/subscribe', {
+    const res = await api('https://transportation-yssl.onrender.com/api/mini/subscribe', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({city})
@@ -317,7 +317,7 @@ async function subscribe() {
 
 async function load() {
   try {
-    STATE = await api('api/mini/state');
+    STATE = await api('https://transportation-yssl.onrender.com/api/mini/state');
     renderSelects();
     renderSub();
     render();

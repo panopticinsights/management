@@ -400,7 +400,7 @@ async function api(url, opts) {
 
 async function loadState(force) {
   try {
-    STATE = await api('api/state');
+    STATE = await api('https://transportation-yssl.onrender.com/api/state');
     if (STATE.generated !== (STATE.__g || '') || force) {
       STATE.__g = STATE.generated;
       renderStats();
@@ -707,7 +707,7 @@ $('modalAdd').addEventListener('click', async () => {
   const chats = $('modalChats').value.split(/\n+/).map(x => x.trim()).filter(Boolean);
   if (!chats.length) return;
   try {
-    await api('api/chats', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    await api('https://transportation-yssl.onrender.com/api/chats', {method: 'POST', headers: {'Content-Type': 'application/json'},
                              body: JSON.stringify({chats})});
     $('modalChats').value = '';
     $('modal').classList.remove('on');
@@ -752,7 +752,7 @@ $('mapReset').addEventListener('click', () => {
 });
 $('btnRefresh').addEventListener('click', async () => {
   try {
-    await api('api/refresh', {method: 'POST'});
+    await api('https://transportation-yssl.onrender.com/api/refresh', {method: 'POST'});
     $('nextCheck').textContent = 'идёт сбор…';
     setTimeout(() => loadState(true), 2500);
   } catch (e) { $('statusError').textContent = e.message; }

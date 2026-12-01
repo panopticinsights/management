@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Transportation: настройки отслеживания грузовых предложений в Telegram."""
 import os
+import base64
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -8,6 +9,16 @@ DATA_DIR = BASE_DIR / "data"
 WORK_DIR = DATA_DIR / "transport"
 
 SESSION_NAME = os.getenv("TG_SESSION", str(BASE_DIR / "session_name"))
+
+# Опционально: сессия из переменной окружения (base64), чтобы не хранить файл в репо.
+_session_b64 = os.getenv("TG_SESSION_B64")
+if _session_b64:
+    _session_path = Path(SESSION_NAME + ".session")
+    if not _session_path.exists():
+        try:
+            _session_path.write_bytes(base64.b64decode(_session_b64))
+        except Exception:
+            pass
 
 API_ID = int(os.getenv("TG_API_ID", "36253854"))
 API_HASH = os.getenv("TG_API_HASH", "de6b5717727045aee1625a5be65e5769")
