@@ -28,6 +28,16 @@ LOG = []
 RUNTIME = {"running": False, "last_check": "", "next_check": "", "error": "",
            "reason": "", "last_at": 0.0, "next_at": 0.0}
 
+
+def next_hour_start(after_ts=None):
+    """Ближайшая первая минута часа (HH:01:00 UTC)."""
+    now = datetime.fromtimestamp(after_ts if after_ts is not None else time.time(),
+                                 timezone.utc)
+    nxt = now.replace(minute=1, second=0, microsecond=0)
+    if nxt <= now:
+        nxt += timedelta(hours=1)
+    return nxt.timestamp()
+
 DEFAULT_CHATS = [
     "@vantazhni_perevezennya_ua",
     "@logistiksystems",
@@ -348,13 +358,13 @@ def refresh(reason="manual"):
             fresh = [o for o in offers if o.get("id") not in old_ids]
             if fresh:
                 log(f"Новых с прошлого сбора: {len(fresh)}")
-                transport_bot.notify_new(fresh, old)
+                transport_bot.notify_new(fresh, offers)
         except Exception as exc:
             log(f"Рассылка: ошибка {type(exc).__name__}: {exc}")
 
         RUNTIME["last_check"] = utcnow().strftime("%H:%M:%S")
         RUNTIME["last_at"] = time.time()
-        RUNTIME["next_at"] = RUNTIME["last_at"] + config.MONITOR_INTERVAL
+        RUNTIME["next_at"] = next_hour_start(RUNTIME["last_at"])
         return state
     except transport_collect.AuthError as exc:
         RUNTIME["error"] = str(exc)
@@ -367,7 +377,7 @@ def refresh(reason="manual"):
     finally:
         RUNTIME["running"] = False
         if not RUNTIME["next_at"]:
-            RUNTIME["next_at"] = time.time() + config.MONITOR_INTERVAL
+            RUNTIME["next_at"] = next_hour_start()
         RUNTIME["next_check"] = datetime.fromtimestamp(
             RUNTIME["next_at"], timezone.utc).strftime("%H:%M:%S")
         REFRESH_LOCK.release()
@@ -378,7 +388,7 @@ def refresh_bg(reason="manual"):
 
 
 def monitor_loop():
-    """Проверка каждые MONITOR_INTERVAL секунд — отсчёт от конца прошлого сбора."""
+    """Проверка каждый час в первую минуту (HH:01 UTC)."""
     while True:
         # 1. ждём момента следующей проверки
         while True:

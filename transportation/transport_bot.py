@@ -388,16 +388,16 @@ def handle_update(update):
 # ------------------------------------------------------------- рассылка
 
 def notify_new(offers, all_offers=None):
-    """Разослать новые предложения подписчикам по их городам.
+    """Разослать предложения подписчикам по их городам.
 
-    Одно сообщение на пакет — иначе Telegram ругается на частоту
-    (не больше одного сообщения в секунду на чат).
-    all_offers — карточки до текущего сбора: для нового подписчика они считаются
-    «уже виденными», чтобы после подписки приходили только новые маршруты.
+    При первой подписке (sent пуст) отправляются ВСЕ текущие маршруты города.
+    Позже — только новые предложения, появившиеся после прошлого сбора.
+    all_offers — все текущие карточки (для первой рассылки).
     """
     subs = load_subs()
     STATE["subscribers"] = len(subs)
-    if not subs or not offers:
+    source = all_offers if all_offers else offers
+    if not subs or not source:
         return 0
     total = 0
     with _lock:
@@ -406,14 +406,10 @@ def notify_new(offers, all_offers=None):
             if not city:
                 continue
             sent = set(sub.get("sent") or [])
-            if not sent and all_offers:
-                # только что подписался — запоминаем всё, что уже есть
-                sent = {o.get("id") for o in all_offers if o.get("id")}
-            created = sub.get("created") or ""
-            fresh = [o for o in offers
-                     if o.get("id") not in sent and city_matches_offer(o, city)
-                     and (not created or not o.get("ts")
-                          or str(o["ts"]) >= created)]
+            first_time = not sent
+            pool = source if first_time else offers
+            fresh = [o for o in pool
+                     if o.get("id") not in sent and city_matches_offer(o, city)]
             if not fresh:
                 continue
             # не больше двух карточек из одного поста
@@ -424,17 +420,22 @@ def notify_new(offers, all_offers=None):
                 by_mid[mid] = by_mid.get(mid, 0) + 1
                 if by_mid[mid] <= 2:
                     picked.append(offer)
-            picked = picked[-config.NOTIFY_LIMIT:]
             if not picked:
                 continue
-            body = "\n\n──────────\n\n".join(offer_text(o) for o in picked)
-            head = (f"🔔 <b>{len(picked)} новых предложений</b> "
-                    f"из {html_escape(city['name'])}")
-            send(chat_id, f"{head}\n\n{body}", offer_keyboard())
-            for offer in picked:
-                sent.add(offer.get("id"))
-            sub["sent"] = list(sent)[-300:]
-            total += len(picked)
+            # пакетами по NOTIFY_LIMIT, чтобы не упереться в лимит длины сообщения
+            for i in range(0, len(picked), config.NOTIFY_LIMIT):
+                batch = picked[i:i + config.NOTIFY_LIMIT]
+                body = "\n\n──────────\n\n".join(offer_text(o) for o in batch)
+                word = "предложений" if first_time else "новых предложений"
+                head = (f"🔔 <b>{len(batch)} {word}</b> "
+                        f"из {html_escape(city['name'])}")
+                send(chat_id, f"{head}\n\n{body}", offer_keyboard())
+                if i + config.NOTIFY_LIMIT < len(picked):
+                    time.sleep(0.7)
+                for offer in batch:
+                    sent.add(offer.get("id"))
+                total += len(batch)
+            sub["sent"] = list(sent)[-500:]
         save_subs(subs)
     STATE["sent"] += total
     if total:
