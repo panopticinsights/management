@@ -67,13 +67,13 @@ button.primary:hover{background:var(--blue3);border-color:var(--blue3)}
       <div class="stat-row">
         <div class="stat"><b id="stTotal">0</b><span>подписчиков</span></div>
         <div class="stat"><b id="stActive">0</b><span>заходили в бот</span></div>
-        <div class="stat"><b id="stAll">0</b><span>всего обращений</span></div>
+        <div class="stat"><b id="stAll">0</b><span>всего посещений</span></div>
       </div>
       <div class="card">
         <h2>Активность подписчиков</h2>
         <p class="muted">Город, количество обращений к боту и дата последнего захода.</p>
         <table>
-          <thead><tr><th>ID</th><th>Город</th><th>Обращений</th><th>Последний заход</th><th>Подписка</th></tr></thead>
+          <thead><tr><th>Ник</th><th>Город</th><th>Посещений</th><th>Последний заход</th><th>Подписка</th></tr></thead>
           <tbody id="statsBody"></tbody>
         </table>
       </div>
@@ -120,16 +120,16 @@ function renderStats() {
   document.getElementById('stActive').textContent =
     STATS.filter(s => s.last_seen).length;
   document.getElementById('stAll').textContent =
-    STATS.reduce((n, s) => n + (s.interactions || 0), 0);
+    STATS.reduce((n, s) => n + (s.visits || 0), 0);
   document.getElementById('statsBody').innerHTML = STATS.map(s =>
-    `<tr><td>${esc(s.chat_id)}</td><td>${esc(s.city)}</td>` +
-    `<td>${esc(s.interactions)}</td><td>${esc(s.last_seen || '—')}</td>` +
+    `<tr><td>${esc(s.username ? '@' + s.username : '—')}</td><td>${esc(s.city)}</td>` +
+    `<td>${esc(s.visits)}</td><td>${esc(s.last_seen || '—')}</td>` +
     `<td>${esc(s.created || '—')}</td></tr>`).join('') ||
     '<tr><td colspan="5" class="muted">Подписчиков пока нет</td></tr>';
   const sel = document.getElementById('who');
   const prev = sel.value;
   sel.innerHTML = STATS.map(s =>
-    `<option value="${esc(s.chat_id)}">${esc(s.chat_id)} · ${esc(s.city || 'без города')}</option>`).join('');
+    `<option value="${esc(s.chat_id)}">${esc(s.username ? '@' + s.username : s.chat_id)} · ${esc(s.city || 'без города')}</option>`).join('');
   if (prev) sel.value = prev;
 }
 async function load() {

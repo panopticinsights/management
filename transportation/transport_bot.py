@@ -107,13 +107,15 @@ def save_subs(subs):
     tmp.replace(config.SUBSCRIBERS_FILE)
 
 
-def record_interaction(chat_id):
-    """Учесть обращение пользователя к боту (количество и время последнего)."""
+def record_interaction(chat_id, username=None):
+    """Учесть посещение боти пользователем (количество и время последнего)."""
     try:
         with _lock:
             subs = load_subs()
             sub = subs.get(str(chat_id)) or {}
-            sub["interactions"] = int(sub.get("interactions") or 0) + 1
+            sub["visits"] = int(sub.get("visits") or 0) + 1
+            if username:
+                sub["username"] = username
             sub["last_seen"] = utcnow().strftime("%Y-%m-%d %H:%M")
             subs[str(chat_id)] = sub
             save_subs(subs)
@@ -132,8 +134,9 @@ def admin_stats():
         city = subscriber_city(sub)
         out.append({
             "chat_id": str(chat_id),
+            "username": sub.get("username") or "",
             "city": (city or {}).get("name") or sub.get("city_title") or "",
-            "interactions": int(sub.get("interactions") or 0),
+            "visits": int(sub.get("visits") or sub.get("interactions") or 0),
             "last_seen": sub.get("last_seen") or "",
             "created": sub.get("created") or "",
         })
@@ -166,6 +169,9 @@ def subscribe(chat_id, city_id):
             "city_title": city["name"],
             "created": old.get("created") or utcnow().strftime("%Y-%m-%d %H:%M"),
             "sent": old.get("sent") or [],
+            "username": old.get("username") or "",
+            "visits": int(old.get("visits") or old.get("interactions") or 0),
+            "last_seen": old.get("last_seen") or "",
         }
         save_subs(subs)
     _pending_city.pop(chat_id, None)
@@ -421,7 +427,7 @@ def handle_update(update):
         chat = (cb.get("message") or {}).get("chat") or {}
         chat_id = chat.get("id")
         if chat_id:
-            record_interaction(chat_id)
+            record_interaction(chat_id, (cb.get("from") or {}).get("username"))
             handle_callback(chat_id, cb.get("data") or "")
         try:
             api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
@@ -433,7 +439,7 @@ def handle_update(update):
     chat_id = chat.get("id")
     if not chat_id:
         return
-    record_interaction(chat_id)
+    record_interaction(chat_id, (message.get("from") or {}).get("username"))
     text = (message.get("text") or "").strip()
     log(f"сообщение от {chat_id}: {text[:60]}")
     if text.startswith("/"):
@@ -539,6 +545,13 @@ def subscribe_user(user, city_id):
     if not chat_id:
         return {"ok": False, "error": "Нет данных Telegram"}
     reply, ok = subscribe(chat_id, city_id)
+    if ok and user.get("username"):
+        with _lock:
+            subs = load_subs()
+            sub = subs.get(str(chat_id)) or {}
+            sub["username"] = user["username"]
+            subs[str(chat_id)] = sub
+            save_subs(subs)
     return {"ok": ok, "message": reply.replace("<b>", "").replace("</b>", ""),
             "city": city_id}
 
