@@ -581,6 +581,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (config.BASE_DIR / "transport.html").read_text(encoding="utf-8"))
         elif path in ("/mini", "/mini.html"):
             self._send(200, (config.BASE_DIR / "mini.html").read_text(encoding="utf-8"))
+        elif path in ("/admin", "/admin.html"):
+            self._send(200, (config.BASE_DIR / "admin.html").read_text(encoding="utf-8"))
         elif path == "/api/state":
             self._json(base_state())
         elif path == "/api/offers":
@@ -594,6 +596,13 @@ class Handler(BaseHTTPRequestHandler):
                         "subscribers": len(transport_bot.load_subs()),
                         "sent": transport_bot.STATE.get("sent"),
                         "webapp": transport_bot.webapp_url()})
+        elif path == "/api/admin/stats":
+            user = self._mini_user()
+            if not transport_bot.is_admin(user):
+                self._json({"error": "forbidden"}, 403)
+                return
+            self._json({"admins": sorted(str(i) for i in transport_bot.ADMIN_IDS),
+                        "stats": transport_bot.admin_stats()})
         elif path == "/favicon.ico":
             self._send(204, "")
         else:
@@ -647,6 +656,19 @@ class Handler(BaseHTTPRequestHandler):
                 return
             result = transport_bot.subscribe_user(user, city)
             self._json(result, 200 if result.get("ok") else 400)
+            return
+        if url.path == "/api/admin/message":
+            user = self._mini_user()
+            if not transport_bot.is_admin(user):
+                self._json({"error": "forbidden"}, 403)
+                return
+            chat_id = str(payload.get("chat_id") or "").strip()
+            text = str(payload.get("text") or "").strip()
+            if not chat_id or not text:
+                self._json({"error": "Укажите подписчика и текст"}, 400)
+                return
+            transport_bot.admin_message(chat_id, text)
+            self._json({"ok": True})
             return
         self._json({"error": "not found"}, 404)
 

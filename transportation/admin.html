@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Статистика бота — Transportation</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spartan:wght@400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --dark:#00193F;--blue:#2DB4E9;--blue2:#2191D0;--blue3:#034C95;
+  --light:#80CDEC;--lighter:#BAE1EE;--bg:#ffffff;--bg2:#f4f8fc;
+  --ink:#1a1a2e;--gray:#5a6478;--line:#dce6f0;
+  --font-h:"Spartan",Arial,sans-serif;--font-b:"Roboto",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg2);color:var(--ink);
+  font:14px/1.6 var(--font-b);-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{background:var(--dark);color:#fff;padding:16px 0;margin-bottom:16px}
+header .wrap{padding:0 14px}
+header h1{font:800 18px/1.2 var(--font-h);letter-spacing:.06em;text-transform:uppercase;margin:0}
+header p{margin:4px 0 0;color:var(--light);font-size:12px}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--dark);margin-bottom:16px}
+.tab{border:0;background:transparent;color:var(--gray);font:600 12px/1 var(--font-h);
+  letter-spacing:.12em;text-transform:uppercase;padding:12px 18px;cursor:pointer}
+.tab.on{color:var(--dark);border-bottom:4px solid var(--blue);margin-bottom:-2px}
+.card{background:var(--bg);border:1px solid var(--line);padding:18px;margin-bottom:14px}
+.card h2{font:700 16px/1.2 var(--font-h);color:var(--dark);margin:0 0 4px}
+.muted{color:var(--gray);font-size:12.5px}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat{flex:1;min-width:150px;border:1px solid var(--line);padding:12px 14px;background:var(--bg2)}
+.stat b{display:block;font:800 26px/1 var(--font-h);color:var(--blue2)}
+.stat span{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gray)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray);background:var(--bg2)}
+tr:last-child td{border-bottom:0}
+label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gray);margin:10px 0 5px}
+select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);
+  border-radius:0;padding:10px;font:14px var(--font-b)}
+textarea{min-height:120px;resize:vertical}
+select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+button.primary{margin-top:12px;background:var(--blue2);color:#fff;border:2px solid var(--blue2);
+  padding:10px 22px;font:600 12px/1 var(--font-h);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+button.primary:hover{background:var(--blue3);border-color:var(--blue3)}
+.error{padding:16px;border:1px solid #e3b0ad;background:#fff4f3;color:#9a2b24;font-size:13px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>📊 Статистика бота</h1>
+  <p>Transportation · @CargoUcrine_bot</p>
+</div></header>
+<div class="wrap">
+  <div id="denied" class="error hidden">Доступ только для администраторов бота.</div>
+  <div id="panel" class="hidden">
+    <div class="tabs">
+      <button class="tab on" data-tab="stats">Подписчики</button>
+      <button class="tab" data-tab="write">Написать подписчику</button>
+    </div>
+
+    <section id="tab-stats">
+      <div class="stat-row">
+        <div class="stat"><b id="stTotal">0</b><span>подписчиков</span></div>
+        <div class="stat"><b id="stActive">0</b><span>заходили в бот</span></div>
+        <div class="stat"><b id="stAll">0</b><span>всего обращений</span></div>
+      </div>
+      <div class="card">
+        <h2>Активность подписчиков</h2>
+        <p class="muted">Город, количество обращений к боту и дата последнего захода.</p>
+        <table>
+          <thead><tr><th>ID</th><th>Город</th><th>Обращений</th><th>Последний заход</th><th>Подписка</th></tr></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-write" class="hidden">
+      <div class="card">
+        <h2>Написать подписчику</h2>
+        <p class="muted">Сообщение отправляется от имени бота выбранному подписчику.</p>
+        <label for="who">Подписчик</label>
+        <select id="who"></select>
+        <label for="msg">Текст сообщения</label>
+        <textarea id="msg" placeholder="Введите сообщение…"></textarea>
+        <button class="primary" id="sendBtn" type="button">Отправить</button>
+        <p id="sendStatus" class="muted"></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) tg.expand();
+const API = 'https://transportation-yssl.onrender.com';
+let STATS = [];
+
+async function api(path, opts) {
+  const r = await fetch(API + path, Object.assign({cache: 'no-store'}, opts || {}));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+function authHeaders() {
+  const h = {};
+  if (tg && tg.initData) h['Authorization'] = 'tma ' + tg.initData;
+  return h;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderStats() {
+  document.getElementById('stTotal').textContent = STATS.length;
+  document.getElementById('stActive').textContent =
+    STATS.filter(s => s.last_seen).length;
+  document.getElementById('stAll').textContent =
+    STATS.reduce((n, s) => n + (s.interactions || 0), 0);
+  document.getElementById('statsBody').innerHTML = STATS.map(s =>
+    `<tr><td>${esc(s.chat_id)}</td><td>${esc(s.city)}</td>` +
+    `<td>${esc(s.interactions)}</td><td>${esc(s.last_seen || '—')}</td>` +
+    `<td>${esc(s.created || '—')}</td></tr>`).join('') ||
+    '<tr><td colspan="5" class="muted">Подписчиков пока нет</td></tr>';
+  const sel = document.getElementById('who');
+  const prev = sel.value;
+  sel.innerHTML = STATS.map(s =>
+    `<option value="${esc(s.chat_id)}">${esc(s.chat_id)} · ${esc(s.city || 'без города')}</option>`).join('');
+  if (prev) sel.value = prev;
+}
+async function load() {
+  try {
+    const d = await api('/api/admin/stats', {headers: authHeaders()});
+    STATS = d.stats || [];
+    document.getElementById('panel').classList.remove('hidden');
+    renderStats();
+  } catch (e) {
+    document.getElementById('denied').classList.remove('hidden');
+    document.getElementById('denied').textContent = 'Нет доступа: ' + e.message;
+  }
+}
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+  });
+});
+document.getElementById('sendBtn').addEventListener('click', async () => {
+  const status = document.getElementById('sendStatus');
+  const chat_id = document.getElementById('who').value;
+  const text = document.getElementById('msg').value.trim();
+  if (!chat_id || !text) { status.textContent = 'Выберите подписчика и введите текст.'; return; }
+  status.textContent = 'Отправляю…';
+  try {
+    await api('/api/admin/message', {
+      method: 'POST',
+      headers: Object.assign({'Content-Type': 'application/json'}, authHeaders()),
+      body: JSON.stringify({chat_id, text})
+    });
+    status.textContent = 'Сообщение отправлено.';
+    document.getElementById('msg').value = '';
+  } catch (e) {
+    status.textContent = 'Ошибка: ' + e.message;
+  }
+});
+load();
+</script>
+</body>
+</html>

@@ -17,6 +17,9 @@ from urllib.parse import parse_qsl
 import config
 import transport_cities
 
+# IDs, которым доступна панель статистики бота
+ADMIN_IDS = {8647929305, 200010342}
+
 LOG = []
 STATE = {"running": False, "error": "", "username": "", "offset": 0, "sent": 0,
          "subscribers": 0, "menu_url": ""}
@@ -102,6 +105,48 @@ def save_subs(subs):
     tmp.write_text(json.dumps({"subs": subs, "updated": utcnow().strftime("%Y-%m-%d %H:%M")},
                                ensure_ascii=False), encoding="utf-8")
     tmp.replace(config.SUBSCRIBERS_FILE)
+
+
+def record_interaction(chat_id):
+    """Учесть обращение пользователя к боту (количество и время последнего)."""
+    try:
+        with _lock:
+            subs = load_subs()
+            sub = subs.get(str(chat_id)) or {}
+            sub["interactions"] = int(sub.get("interactions") or 0) + 1
+            sub["last_seen"] = utcnow().strftime("%Y-%m-%d %H:%M")
+            subs[str(chat_id)] = sub
+            save_subs(subs)
+    except Exception:
+        pass
+
+
+def is_admin(user):
+    return bool(user) and str(user.get("id")) in {str(i) for i in ADMIN_IDS}
+
+
+def admin_stats():
+    """Список подписчиков с городом, числом обращений и последним заходом."""
+    out = []
+    for chat_id, sub in load_subs().items():
+        city = subscriber_city(sub)
+        out.append({
+            "chat_id": str(chat_id),
+            "city": (city or {}).get("name") or sub.get("city_title") or "",
+            "interactions": int(sub.get("interactions") or 0),
+            "last_seen": sub.get("last_seen") or "",
+            "created": sub.get("created") or "",
+        })
+    out.sort(key=lambda x: (x["last_seen"] or ""), reverse=True)
+    return out
+
+
+def admin_message(chat_id, text):
+    """Отправить сообщение подписчику от имени бота."""
+    try:
+        return send(int(chat_id), html_escape(text))
+    except Exception:
+        return None
 
 
 def subscriber_city(sub):
@@ -223,6 +268,15 @@ def mini_button():
     return {"text": "📋 Все карточки", "url": url}
 
 
+def admin_button():
+    """Кнопка панели статистики бота (только для ADMIN_IDS)."""
+    url = webapp_url()
+    url = url.replace("/mini", "/admin") if "/mini" in url else url.rstrip("/") + "/admin"
+    if url.startswith("https://"):
+        return {"text": "📊 Статистика бота", "web_app": {"url": url}}
+    return {"text": "📊 Статистика бота", "url": url}
+
+
 def offer_keyboard():
     return {"inline_keyboard": [[mini_button()]]}
 
@@ -270,6 +324,7 @@ def main_keyboard():
     return {"inline_keyboard": [
         [{"text": "🏙 Выбрать город", "callback_data": "page:0"}],
         [mini_button()],
+        [admin_button()],
         [{"text": "🔕 Отписаться", "callback_data": "unsub"}],
     ]}
 
@@ -366,6 +421,7 @@ def handle_update(update):
         chat = (cb.get("message") or {}).get("chat") or {}
         chat_id = chat.get("id")
         if chat_id:
+            record_interaction(chat_id)
             handle_callback(chat_id, cb.get("data") or "")
         try:
             api("answerCallbackQuery", {"callback_query_id": cb.get("id")})
@@ -377,6 +433,7 @@ def handle_update(update):
     chat_id = chat.get("id")
     if not chat_id:
         return
+    record_interaction(chat_id)
     text = (message.get("text") or "").strip()
     log(f"сообщение от {chat_id}: {text[:60]}")
     if text.startswith("/"):
