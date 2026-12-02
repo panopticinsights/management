@@ -31,7 +31,7 @@ HISTORY_DAYS = float(os.getenv("HISTORY_DAYS", "5"))
 # Ограничение на количество сообщений из одного чата (очень шумные каналы).
 MAX_MESSAGES = int(os.getenv("MAX_MESSAGES", "3000"))
 # Как часто проверять новые сообщения, секунды (раз в 5 минут).
-MONITOR_INTERVAL = int(os.getenv("MONITOR_INTERVAL", "300"))
+MONITOR_INTERVAL = int(os.getenv("MONITOR_INTERVAL", "1800"))
 # Сколько дней хранить сырые сообщения.
 KEEP_DAYS = float(os.getenv("KEEP_DAYS", "14"))
 # Сколько новых геокодов делать за один проход.
