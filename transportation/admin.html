@@ -73,7 +73,7 @@ button.primary:hover{background:var(--blue3);border-color:var(--blue3)}
         <h2>Активность подписчиков</h2>
         <p class="muted">Город, количество обращений к боту и дата последнего захода.</p>
         <table>
-          <thead><tr><th>Ник</th><th>Город</th><th>Посещений</th><th>Последний заход</th><th>Подписка</th></tr></thead>
+          <thead><tr><th>Ник</th><th>Город</th><th>Посещений</th><th>Последний заход</th></tr></thead>
           <tbody id="statsBody"></tbody>
         </table>
       </div>
@@ -123,9 +123,8 @@ function renderStats() {
     STATS.reduce((n, s) => n + (s.visits || 0), 0);
   document.getElementById('statsBody').innerHTML = STATS.map(s =>
     `<tr><td>${esc(s.username ? '@' + s.username : '—')}</td><td>${esc(s.city)}</td>` +
-    `<td>${esc(s.visits)}</td><td>${esc(s.last_seen || '—')}</td>` +
-    `<td>${esc(s.created || '—')}</td></tr>`).join('') ||
-    '<tr><td colspan="5" class="muted">Подписчиков пока нет</td></tr>';
+    `<td>${esc(s.visits)}</td><td>${esc(s.last_seen || '—')}</td></tr>`).join('') ||
+    '<tr><td colspan="4" class="muted">Подписчиков пока нет</td></tr>';
   const sel = document.getElementById('who');
   const prev = sel.value;
   sel.innerHTML = STATS.map(s =>

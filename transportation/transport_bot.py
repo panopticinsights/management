@@ -138,7 +138,6 @@ def admin_stats():
             "city": (city or {}).get("name") or sub.get("city_title") or "",
             "visits": int(sub.get("visits") or sub.get("interactions") or 0),
             "last_seen": sub.get("last_seen") or "",
-            "created": sub.get("created") or "",
         })
     out.sort(key=lambda x: (x["last_seen"] or ""), reverse=True)
     return out
