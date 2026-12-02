@@ -409,8 +409,11 @@ def notify_new(offers, all_offers=None):
             if not sent and all_offers:
                 # только что подписался — запоминаем всё, что уже есть
                 sent = {o.get("id") for o in all_offers if o.get("id")}
+            created = sub.get("created") or ""
             fresh = [o for o in offers
-                     if o.get("id") not in sent and city_matches_offer(o, city)]
+                     if o.get("id") not in sent and city_matches_offer(o, city)
+                     and (not created or not o.get("ts")
+                          or str(o["ts"]) >= created)]
             if not fresh:
                 continue
             # не больше двух карточек из одного поста
