@@ -387,11 +387,13 @@ def handle_update(update):
 
 # ------------------------------------------------------------- рассылка
 
-def notify_new(offers):
+def notify_new(offers, all_offers=None):
     """Разослать новые предложения подписчикам по их городам.
 
     Одно сообщение на пакет — иначе Telegram ругается на частоту
     (не больше одного сообщения в секунду на чат).
+    all_offers — карточки до текущего сбора: для нового подписчика они считаются
+    «уже виденными», чтобы после подписки приходили только новые маршруты.
     """
     subs = load_subs()
     STATE["subscribers"] = len(subs)
@@ -404,6 +406,9 @@ def notify_new(offers):
             if not city:
                 continue
             sent = set(sub.get("sent") or [])
+            if not sent and all_offers:
+                # только что подписался — запоминаем всё, что уже есть
+                sent = {o.get("id") for o in all_offers if o.get("id")}
             fresh = [o for o in offers
                      if o.get("id") not in sent and city_matches_offer(o, city)]
             if not fresh:

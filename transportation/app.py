@@ -348,7 +348,7 @@ def refresh(reason="manual"):
             fresh = [o for o in offers if o.get("id") not in old_ids]
             if fresh:
                 log(f"Новых с прошлого сбора: {len(fresh)}")
-                transport_bot.notify_new(fresh)
+                transport_bot.notify_new(fresh, old)
         except Exception as exc:
             log(f"Рассылка: ошибка {type(exc).__name__}: {exc}")
 
